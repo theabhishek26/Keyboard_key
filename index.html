@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Bluetooth Keyboard Controller</title>
+</head>
+<body>
+<h2>Bluetooth F J K L Controller</h2>
+<button id="connectBtn">Connect</button>
+<div id="buttons" style="display:none;">
+  <button data-key="F">F</button>
+  <button data-key="J">J</button>
+  <button data-key="K">K</button>
+  <button data-key="L">L</button>
+</div>
+<div id="status">Status: Not connected</div>
+<script>
+  let device, characteristic;
+  const serviceUuid = '0000ffe0-0000-1000-8000-00805f9b34fb';
+  const charUuid    = '0000ffe1-0000-1000-8000-00805f9b34fb';
+
+  document.getElementById('connectBtn').onclick = async () => {
+    try {
+      document.getElementById('status').textContent = "Requesting device..."
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{services: [serviceUuid]}] // try acceptAllDevices if fails
+      });
+      document.getElementById('status').textContent = "Connecting to GATT..."
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(serviceUuid);
+      characteristic = await service.getCharacteristic(charUuid);
+      document.getElementById('status').textContent = "Connected!";
+      document.getElementById('buttons').style.display = 'block';
+      document.getElementById('connectBtn').style.display = 'none';
+    } catch(e) {
+      document.getElementById('status').textContent = "Error: " + e;
+      console.error(e);
+    }
+  };
+
+  document.getElementById('buttons').onclick = async (e) => {
+    if (!characteristic) return;
+    if (e.target.tagName==="BUTTON") {
+      const key = e.target.getAttribute('data-key');
+      try {
+        await characteristic.writeValue(new TextEncoder().encode(key));
+        document.getElementById('status').textContent = "Sent: " + key;
+      } catch (err) {
+        document.getElementById('status').textContent = "Write error: " + err;
+      }
+    }
+  };
+</script>
+</body>
+</html>
